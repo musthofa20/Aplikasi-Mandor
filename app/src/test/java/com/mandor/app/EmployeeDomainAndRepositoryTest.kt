@@ -70,7 +70,7 @@ class EmployeeDomainAndRepositoryTest {
         val deactivated = repo.setEmployeeActive(created.id, isActive = false)
         assertFalse(deactivated.isActive)
         assertEquals("DEACTIVATE", auditDao.logs.last().action)
-        assertEquals(1, employeeDao.records.size)
+        assertEquals(1, employeeDao.records.value.size)
     }
 
     @Test(expected = IllegalArgumentException::class)

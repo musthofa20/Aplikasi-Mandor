@@ -5,6 +5,7 @@ import com.mandor.app.data.local.dao.AttendanceStatusCount
 import com.mandor.app.data.local.dao.AuditLogDao
 import com.mandor.app.data.local.dao.EmployeeDao
 import com.mandor.app.data.local.dao.SalaryHistoryDao
+import com.mandor.app.data.local.dao.WorkerSalaryRecapRow
 import com.mandor.app.data.local.entity.AttendanceEntity
 import com.mandor.app.data.local.entity.AuditLogEntity
 import com.mandor.app.data.local.entity.EmployeeEntity
@@ -174,6 +175,16 @@ class AttendanceRepositoryTest {
             data.value.count { it.employeeId == employeeId && it.attendanceDate >= fromDate }
         override suspend fun getByEmployeeFromDate(employeeId: String, fromDate: String): List<AttendanceEntity> =
             data.value.filter { it.employeeId == employeeId && it.attendanceDate >= fromDate }
+        override fun observeSalaryRecapByRange(
+            startDate: String,
+            endDate: String,
+            employeeId: String?,
+        ): Flow<List<WorkerSalaryRecapRow>> = MutableStateFlow(emptyList())
+        override fun observeEmployeeAttendancesInRange(
+            employeeId: String,
+            startDate: String,
+            endDate: String,
+        ): Flow<List<AttendanceEntity>> = MutableStateFlow(emptyList())
         override suspend fun insert(attendance: AttendanceEntity) {
             if (getByEmployeeAndDate(attendance.employeeId, attendance.attendanceDate) != null) {
                 throw IllegalStateException("UNIQUE constraint failed")
