@@ -1,0 +1,15 @@
+package com.mandor.app
+
+import android.app.Application
+import com.mandor.app.di.AppContainer
+import com.mandor.app.di.DefaultAppContainer
+
+class MandorApplication : Application() {
+    lateinit var container: AppContainer
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        container = DefaultAppContainer(this)
+    }
+}
