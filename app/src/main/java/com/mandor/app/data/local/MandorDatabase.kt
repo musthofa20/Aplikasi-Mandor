@@ -10,6 +10,7 @@ import com.mandor.app.data.local.converter.MandorTypeConverters
 import com.mandor.app.data.local.dao.AppSettingDao
 import com.mandor.app.data.local.dao.AttendanceDao
 import com.mandor.app.data.local.dao.AuditLogDao
+import com.mandor.app.data.local.dao.BackupDao
 import com.mandor.app.data.local.dao.EmployeeDao
 import com.mandor.app.data.local.dao.FuelTransactionDao
 import com.mandor.app.data.local.dao.SalaryHistoryDao
@@ -40,6 +41,7 @@ abstract class MandorDatabase : RoomDatabase() {
     abstract fun fuelTransactionDao(): FuelTransactionDao
     abstract fun auditLogDao(): AuditLogDao
     abstract fun appSettingDao(): AppSettingDao
+    abstract fun backupDao(): BackupDao
 
     companion object {
         private const val DATABASE_NAME = "mandor.db"

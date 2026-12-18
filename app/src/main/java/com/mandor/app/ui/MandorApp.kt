@@ -30,10 +30,25 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.mandor.app.di.AppContainer
-import com.mandor.app.ui.common.ModulePlaceholderScreen
+import com.mandor.app.ui.attendance.AttendanceScreen
+import com.mandor.app.ui.attendance.AttendanceViewModel
+import com.mandor.app.ui.backup.BackupRestoreScreen
+import com.mandor.app.ui.backup.BackupRestoreViewModel
 import com.mandor.app.ui.dashboard.DashboardScreen
 import com.mandor.app.ui.dashboard.DashboardViewModel
+import com.mandor.app.ui.employees.EmployeesScreen
+import com.mandor.app.ui.employees.EmployeesViewModel
+import com.mandor.app.ui.fuel.FuelScreen
+import com.mandor.app.ui.fuel.FuelViewModel
 import com.mandor.app.ui.navigation.MandorDestination
+import com.mandor.app.ui.recap.SalaryRecapScreen
+import com.mandor.app.ui.recap.SalaryRecapViewModel
+import com.mandor.app.ui.reports.ReportsScreen
+import com.mandor.app.ui.reports.ReportsViewModel
+import com.mandor.app.ui.salary.SalaryHistoryScreen
+import com.mandor.app.ui.salary.SalaryHistoryViewModel
+import com.mandor.app.ui.settings.SettingsScreen
+import com.mandor.app.ui.settings.SettingsViewModel
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -135,59 +150,72 @@ fun MandorApp(
                     )
                 }
                 composable(MandorDestination.Employees.route) {
-                    ModulePlaceholderScreen(
-                        destination = MandorDestination.Employees,
-                        sprintLabel = "Sprint 2",
-                        description = "Master data pekerja: tambah, ubah, cari, dan nonaktifkan pekerja.",
+                    val employeesViewModel: EmployeesViewModel = viewModel(
+                        factory = EmployeesViewModel.Factory(appContainer.employeeRepository),
                     )
+                    EmployeesScreen(viewModel = employeesViewModel)
                 }
                 composable(MandorDestination.Attendance.route) {
-                    ModulePlaceholderScreen(
-                        destination = MandorDestination.Attendance,
-                        sprintLabel = "Sprint 4",
-                        description = "Absensi harian seluruh pekerja aktif dengan validasi satu absensi per tanggal.",
+                    val attendanceViewModel: AttendanceViewModel = viewModel(
+                        factory = AttendanceViewModel.Factory(
+                            employeeRepository = appContainer.employeeRepository,
+                            attendanceRepository = appContainer.attendanceRepository,
+                        ),
                     )
+                    AttendanceScreen(viewModel = attendanceViewModel)
                 }
                 composable(MandorDestination.SalaryHistory.route) {
-                    ModulePlaceholderScreen(
-                        destination = MandorDestination.SalaryHistory,
-                        sprintLabel = "Sprint 3",
-                        description = "Riwayat perubahan gaji harian dan tanggal efektif per pekerja.",
+                    val salaryHistoryViewModel: SalaryHistoryViewModel = viewModel(
+                        factory = SalaryHistoryViewModel.Factory(
+                            employeeRepository = appContainer.employeeRepository,
+                            salaryRepository = appContainer.salaryRepository,
+                        ),
                     )
+                    SalaryHistoryScreen(viewModel = salaryHistoryViewModel)
                 }
                 composable(MandorDestination.Fuel.route) {
-                    ModulePlaceholderScreen(
-                        destination = MandorDestination.Fuel,
-                        sprintLabel = "Sprint 6",
-                        description = "Pencatatan transaksi tunjangan BBM terpisah dari gaji.",
+                    val fuelViewModel: FuelViewModel = viewModel(
+                        factory = FuelViewModel.Factory(
+                            employeeRepository = appContainer.employeeRepository,
+                            fuelRepository = appContainer.fuelRepository,
+                            userPreferencesRepository = appContainer.userPreferencesRepository,
+                        ),
                     )
+                    FuelScreen(viewModel = fuelViewModel)
                 }
                 composable(MandorDestination.SalaryRecap.route) {
-                    ModulePlaceholderScreen(
-                        destination = MandorDestination.SalaryRecap,
-                        sprintLabel = "Sprint 5",
-                        description = "Perhitungan dan rekap gaji berdasarkan snapshot absensi HADIR.",
+                    val salaryRecapViewModel: SalaryRecapViewModel = viewModel(
+                        factory = SalaryRecapViewModel.Factory(
+                            employeeRepository = appContainer.employeeRepository,
+                            salaryRecapRepository = appContainer.salaryRecapRepository,
+                            userPreferencesRepository = appContainer.userPreferencesRepository,
+                        ),
                     )
+                    SalaryRecapScreen(viewModel = salaryRecapViewModel)
                 }
                 composable(MandorDestination.Reports.route) {
-                    ModulePlaceholderScreen(
-                        destination = MandorDestination.Reports,
-                        sprintLabel = "Sprint 7",
-                        description = "Laporan absensi, gaji, dan BBM serta berbagi melalui Share Intent / WhatsApp.",
+                    val reportsViewModel: ReportsViewModel = viewModel(
+                        factory = ReportsViewModel.Factory(
+                            employeeRepository = appContainer.employeeRepository,
+                            reportRepository = appContainer.reportRepository,
+                            userPreferencesRepository = appContainer.userPreferencesRepository,
+                        ),
                     )
+                    ReportsScreen(viewModel = reportsViewModel)
                 }
                 composable(MandorDestination.BackupRestore.route) {
-                    ModulePlaceholderScreen(
-                        destination = MandorDestination.BackupRestore,
-                        sprintLabel = "Sprint 8",
-                        description = "Cadangkan dan pulihkan seluruh database lokal melalui Storage Access Framework.",
+                    val backupViewModel: BackupRestoreViewModel = viewModel(
+                        factory = BackupRestoreViewModel.Factory(appContainer.backupRepository),
                     )
+                    BackupRestoreScreen(viewModel = backupViewModel)
                 }
                 composable(MandorDestination.Settings.route) {
-                    ModulePlaceholderScreen(
-                        destination = MandorDestination.Settings,
-                        sprintLabel = "Sprint 8",
-                        description = "Preferensi format tanggal, awal minggu laporan, dan versi aplikasi.",
+                    val settingsViewModel: SettingsViewModel = viewModel(
+                        factory = SettingsViewModel.Factory(appContainer.userPreferencesRepository),
+                    )
+                    SettingsScreen(
+                        viewModel = settingsViewModel,
+                        onOpenBackupRestore = { navigateTo(MandorDestination.BackupRestore) },
                     )
                 }
             }

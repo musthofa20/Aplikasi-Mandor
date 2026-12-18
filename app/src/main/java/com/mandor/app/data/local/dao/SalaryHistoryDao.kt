@@ -31,6 +31,19 @@ interface SalaryHistoryDao {
         targetDate: String,
     ): EmployeeSalaryHistoryEntity?
 
+    @Query(
+        """
+        SELECT * FROM employee_salary_history
+        WHERE employee_id = :employeeId AND effective_date <= :targetDate
+        ORDER BY effective_date DESC, created_at DESC
+        LIMIT 1
+        """
+    )
+    fun observeEffectiveSalaryForDate(
+        employeeId: String,
+        targetDate: String,
+    ): Flow<EmployeeSalaryHistoryEntity?>
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(entry: EmployeeSalaryHistoryEntity)
 }
