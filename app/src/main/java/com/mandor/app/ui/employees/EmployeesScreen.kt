@@ -377,7 +377,7 @@ private fun EmployeeFormDialog(
                 OutlinedTextField(
                     value = form.phone,
                     onValueChange = { value -> onUpdate { it.copy(phone = value) } },
-                    label = { Text("Nomor HP") },
+                    label = { Text("Nomor HP / WhatsApp") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),

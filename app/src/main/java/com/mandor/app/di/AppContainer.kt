@@ -76,6 +76,7 @@ class DefaultAppContainer(
     override val salaryRecapRepository: SalaryRecapRepository by lazy {
         SalaryRecapRepository(
             attendanceDao = database.attendanceDao(),
+            fuelTransactionDao = database.fuelTransactionDao(),
         )
     }
 
@@ -90,6 +91,7 @@ class DefaultAppContainer(
 
     override val reportRepository: ReportRepository by lazy {
         ReportRepository(
+            employeeDao = database.employeeDao(),
             attendanceDao = database.attendanceDao(),
             fuelTransactionDao = database.fuelTransactionDao(),
         )

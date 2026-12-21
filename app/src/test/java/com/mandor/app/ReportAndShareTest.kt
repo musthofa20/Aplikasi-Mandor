@@ -2,11 +2,13 @@ package com.mandor.app
 
 import com.mandor.app.data.local.dao.AttendanceDao
 import com.mandor.app.data.local.dao.AttendanceStatusCount
+import com.mandor.app.data.local.dao.EmployeeDao
 import com.mandor.app.data.local.dao.FuelTransactionDao
 import com.mandor.app.data.local.dao.FuelTransactionWithEmployeeRow
 import com.mandor.app.data.local.dao.WorkerFuelRecapRow
 import com.mandor.app.data.local.dao.WorkerSalaryRecapRow
 import com.mandor.app.data.local.entity.AttendanceEntity
+import com.mandor.app.data.local.entity.EmployeeEntity
 import com.mandor.app.data.local.entity.FuelTransactionEntity
 import com.mandor.app.data.repository.ReportRepository
 import com.mandor.app.domain.report.ReportShareType
@@ -24,6 +26,13 @@ class ReportAndShareTest {
     @Test
     fun `report repository merges salary and fuel rows separately and computes total cost`() = runTest {
         val repo = ReportRepository(
+            employeeDao = FakeReportEmployeeDao(
+                listOf(
+                    EmployeeEntity("emp-1", "PKJ-001", "Budi", phone = "081234567890", isActive = true, createdAt = 1L, updatedAt = 1L),
+                    EmployeeEntity("emp-2", "PKJ-002", "Ani", phone = null, isActive = true, createdAt = 1L, updatedAt = 1L),
+                    EmployeeEntity("emp-3", "PKJ-003", "Candra", phone = "+628111111111", isActive = true, createdAt = 1L, updatedAt = 1L),
+                ),
+            ),
             attendanceDao = FakeAttendanceRecapDao(
                 listOf(
                     WorkerSalaryRecapRow("emp-1", "PKJ-001", "Budi", true, 5, 0, 0, 0, 0, 500_000L),
@@ -46,6 +55,7 @@ class ReportAndShareTest {
         assertEquals(975_000L, summary.totalCost)
 
         val budi = summary.rows.first { it.employeeId == "emp-1" }
+        assertEquals("081234567890", budi.employeePhone)
         assertEquals(500_000L, budi.totalSalary)
         assertEquals(50_000L, budi.totalFuel)
         assertEquals(550_000L, budi.totalCost)
@@ -59,6 +69,9 @@ class ReportAndShareTest {
     @Test
     fun `report formatter produces all six share formats cleanly`() = runTest {
         val repo = ReportRepository(
+            employeeDao = FakeReportEmployeeDao(
+                listOf(EmployeeEntity("emp-1", "PKJ-001", "Budi", phone = "081234567890", isActive = true, createdAt = 1L, updatedAt = 1L)),
+            ),
             attendanceDao = FakeAttendanceRecapDao(
                 listOf(WorkerSalaryRecapRow("emp-1", "PKJ-001", "Budi", true, 5, 1, 0, 0, 1, 500_000L)),
             ),
@@ -145,5 +158,18 @@ class ReportAndShareTest {
         override suspend fun insert(transaction: FuelTransactionEntity) {}
         override suspend fun update(transaction: FuelTransactionEntity) {}
         override suspend fun deleteById(id: String) {}
+    }
+
+    private class FakeReportEmployeeDao(
+        private val employees: List<EmployeeEntity>,
+    ) : EmployeeDao {
+        override fun observeActiveEmployees(): Flow<List<EmployeeEntity>> = MutableStateFlow(employees.filter { it.isActive })
+        override fun observeActiveEmployeeCount(): Flow<Int> = MutableStateFlow(employees.count { it.isActive })
+        override fun observeAllEmployees(): Flow<List<EmployeeEntity>> = MutableStateFlow(employees)
+        override fun searchEmployees(query: String, includeInactive: Boolean): Flow<List<EmployeeEntity>> = MutableStateFlow(employees)
+        override suspend fun getAllEmployeeCodes(): List<String> = employees.map { it.employeeCode }
+        override suspend fun getById(id: String): EmployeeEntity? = employees.firstOrNull { it.id == id }
+        override suspend fun insert(employee: EmployeeEntity) {}
+        override suspend fun update(employee: EmployeeEntity) {}
     }
 }

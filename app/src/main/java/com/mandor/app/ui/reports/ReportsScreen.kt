@@ -2,6 +2,8 @@ package com.mandor.app.ui.reports
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DateRange
@@ -146,7 +149,7 @@ fun ReportsScreen(
                         row = row,
                         onShareWorker = {
                             viewModel.openShareDialog(
-                                initialType = ReportShareType.SALARY_SINGLE,
+                                initialType = ReportShareType.ATTENDANCE_SINGLE,
                                 workerRow = row,
                             )
                         },
@@ -162,6 +165,10 @@ fun ReportsScreen(
             rows = uiState.summary.rows,
             onSelectType = viewModel::selectShareType,
             onSelectWorker = viewModel::selectShareWorker,
+            onSendToWorkerWhatsApp = { waNumber ->
+                sendToWhatsAppNumber(context, waNumber, dialog.previewText)
+                viewModel.closeShareDialog()
+            },
             onShare = {
                 sharePlainText(context, dialog.previewText)
                 viewModel.closeShareDialog()
@@ -370,11 +377,18 @@ private fun WorkerCombinedReportCard(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
+                    if (!row.employeePhone.isNullOrBlank()) {
+                        Text(
+                            text = "WA: ${row.employeePhone}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
                 IconButton(onClick = onShareWorker) {
                     Icon(
-                        imageVector = Icons.Filled.Share,
-                        contentDescription = "Bagikan laporan ${row.employeeName}",
+                        imageVector = Icons.AutoMirrored.Filled.Send,
+                        contentDescription = "Kirim laporan ${row.employeeName}",
                     )
                 }
             }
@@ -420,6 +434,7 @@ private fun ShareReportDialog(
     rows: List<CombinedWorkerReportRow>,
     onSelectType: (ReportShareType) -> Unit,
     onSelectWorker: (String) -> Unit,
+    onSendToWorkerWhatsApp: (String) -> Unit,
     onShare: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -495,6 +510,18 @@ private fun ShareReportDialog(
                             }
                         }
                     }
+
+                    Text(
+                        text = state.targetWhatsAppNumber?.let {
+                            "Nomor WA tujuan: +$it"
+                        } ?: "Nomor WA belum didaftarkan di Data Pekerja.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (state.targetWhatsAppNumber != null) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        },
+                    )
                 }
 
                 Text(
@@ -512,11 +539,25 @@ private fun ShareReportDialog(
                         modifier = Modifier.padding(12.dp),
                     )
                 }
+
+                if (state.shareType.requiresSingleWorker) {
+                    Button(
+                        onClick = {
+                            state.targetWhatsAppNumber?.let(onSendToWorkerWhatsApp)
+                        },
+                        enabled = state.targetWhatsAppNumber != null,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(imageVector = Icons.AutoMirrored.Filled.Send, contentDescription = null)
+                        Spacer(modifier = Modifier.padding(horizontal = 4.dp))
+                        Text("Kirim Langsung ke WA Pekerja")
+                    }
+                }
             }
         },
         confirmButton = {
             TextButton(onClick = onShare) {
-                Text("Bagikan")
+                Text("Bagikan Lainnya")
             }
         },
         dismissButton = {
@@ -576,6 +617,32 @@ private fun ReportCustomRangeDialog(
             }
         },
     )
+}
+
+private fun sendToWhatsAppNumber(
+    context: Context,
+    whatsAppNumber: String,
+    text: String,
+) {
+    val uri = Uri.parse("https://wa.me/$whatsAppNumber?text=${Uri.encode(text)}")
+    val packageCandidates = listOf("com.whatsapp", "com.whatsapp.w4b")
+    for (pkg in packageCandidates) {
+        val targetedIntent = Intent(Intent.ACTION_VIEW, uri).apply {
+            setPackage(pkg)
+        }
+        val launched = runCatching { context.startActivity(targetedIntent) }.isSuccess
+        if (launched) return
+    }
+
+    val fallbackIntent = Intent(Intent.ACTION_VIEW, uri)
+    runCatching { context.startActivity(fallbackIntent) }
+        .onFailure {
+            Toast.makeText(
+                context,
+                "WhatsApp atau browser tidak ditemukan di perangkat ini.",
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
 }
 
 private fun sharePlainText(context: Context, text: String) {

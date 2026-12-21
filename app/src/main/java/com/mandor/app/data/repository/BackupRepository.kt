@@ -45,6 +45,11 @@ class BackupRepository(
         writePreferences = { prefs ->
             userPreferencesRepository.setDateFormatPattern(prefs.dateFormatPattern)
             userPreferencesRepository.setWeekStartDay(prefs.weekStartDay)
+            userPreferencesRepository.setAttendanceReminder(
+                enabled = prefs.attendanceReminderEnabled,
+                hour = prefs.attendanceReminderHour,
+                minute = prefs.attendanceReminderMinute,
+            )
         },
         runInTransaction = runInTransaction,
     )
@@ -66,6 +71,9 @@ class BackupRepository(
             preferences = BackupPreferencesDto(
                 dateFormatPattern = prefs.dateFormatPattern,
                 weekStartDay = prefs.weekStartDay,
+                attendanceReminderEnabled = prefs.attendanceReminderEnabled,
+                attendanceReminderHour = prefs.attendanceReminderHour,
+                attendanceReminderMinute = prefs.attendanceReminderMinute,
             ),
             employees = employees.map {
                 BackupEmployeeDto(
@@ -202,6 +210,9 @@ class BackupRepository(
             AppPreferences(
                 dateFormatPattern = validated.preferences.dateFormatPattern,
                 weekStartDay = validated.preferences.weekStartDay,
+                attendanceReminderEnabled = validated.preferences.attendanceReminderEnabled,
+                attendanceReminderHour = validated.preferences.attendanceReminderHour,
+                attendanceReminderMinute = validated.preferences.attendanceReminderMinute,
             ),
         )
 

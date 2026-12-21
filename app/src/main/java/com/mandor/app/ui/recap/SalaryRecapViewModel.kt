@@ -4,13 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.mandor.app.core.util.MandorDateTime
-import com.mandor.app.data.local.dao.WorkerSalaryRecapRow
+import com.mandor.app.data.local.dao.FuelTransactionWithEmployeeRow
 import com.mandor.app.data.local.entity.AttendanceEntity
 import com.mandor.app.data.local.entity.EmployeeEntity
 import com.mandor.app.data.preferences.UserPreferencesRepository
 import com.mandor.app.data.repository.EmployeeRepository
 import com.mandor.app.data.repository.SalaryRecapRepository
 import com.mandor.app.data.repository.SalaryRecapSummary
+import com.mandor.app.data.repository.SalaryRecapWorkerRow
 import com.mandor.app.domain.model.DateRange
 import com.mandor.app.domain.model.PeriodRangeCalculator
 import com.mandor.app.domain.model.RecapPeriodType
@@ -33,8 +34,9 @@ data class SalaryRecapUiState(
         startDate = MandorDateTime.todayIso(),
         endDate = MandorDateTime.todayIso(),
     ),
-    val detailWorker: WorkerSalaryRecapRow? = null,
+    val detailWorker: SalaryRecapWorkerRow? = null,
     val detailAttendances: List<AttendanceEntity> = emptyList(),
+    val detailFuelTransactions: List<FuelTransactionWithEmployeeRow> = emptyList(),
     val showCustomRangeDialog: Boolean = false,
     val customRangeError: String? = null,
 )
@@ -51,7 +53,7 @@ class SalaryRecapViewModel(
     private val anchorDate = MutableStateFlow(initialToday)
     private val customRange = MutableStateFlow(initialToday.minusDays(6) to initialToday)
     private val selectedEmployeeFilterId = MutableStateFlow<String?>(null)
-    private val detailWorker = MutableStateFlow<WorkerSalaryRecapRow?>(null)
+    private val detailWorker = MutableStateFlow<SalaryRecapWorkerRow?>(null)
     private val showCustomRangeDialog = MutableStateFlow(false)
     private val customRangeError = MutableStateFlow<String?>(null)
 
@@ -99,6 +101,20 @@ class SalaryRecapViewModel(
         }
     }
 
+    private val detailFuelsFlow = combine(detailWorker, dateRangeFlow) { worker, range ->
+        worker to range
+    }.flatMapLatest { (worker, range) ->
+        if (worker == null) {
+            flowOf(emptyList())
+        } else {
+            salaryRecapRepository.observeWorkerFuelBreakdown(
+                employeeId = worker.employeeId,
+                startDate = range.startDate,
+                endDate = range.endDate,
+            )
+        }
+    }
+
     private val filterControlsFlow = combine(
         periodType,
         dateRangeFlow,
@@ -111,10 +127,11 @@ class SalaryRecapViewModel(
     private val detailOverlayFlow = combine(
         detailWorker,
         detailAttendancesFlow,
+        detailFuelsFlow,
         showCustomRangeDialog,
         customRangeError,
-    ) { worker, details, showDialog, rangeError ->
-        DetailOverlayState(worker, details, showDialog, rangeError)
+    ) { worker, details, fuels, showDialog, rangeError ->
+        DetailOverlayState(worker, details, fuels, showDialog, rangeError)
     }
 
     val uiState: StateFlow<SalaryRecapUiState> = combine(
@@ -130,6 +147,7 @@ class SalaryRecapViewModel(
             summary = summary,
             detailWorker = overlay.detailWorker,
             detailAttendances = overlay.detailAttendances,
+            detailFuelTransactions = overlay.detailFuelTransactions,
             showCustomRangeDialog = overlay.showCustomRangeDialog,
             customRangeError = overlay.customRangeError,
         )
@@ -158,7 +176,7 @@ class SalaryRecapViewModel(
         selectedEmployeeFilterId.value = employeeId
     }
 
-    fun openWorkerDetail(row: WorkerSalaryRecapRow) {
+    fun openWorkerDetail(row: SalaryRecapWorkerRow) {
         detailWorker.value = row
     }
 
@@ -201,8 +219,9 @@ class SalaryRecapViewModel(
     )
 
     private data class DetailOverlayState(
-        val detailWorker: WorkerSalaryRecapRow?,
+        val detailWorker: SalaryRecapWorkerRow?,
         val detailAttendances: List<AttendanceEntity>,
+        val detailFuelTransactions: List<FuelTransactionWithEmployeeRow>,
         val showCustomRangeDialog: Boolean,
         val customRangeError: String?,
     )

@@ -16,6 +16,9 @@ import java.time.LocalDate
 data class BackupPreferencesDto(
     val dateFormatPattern: String = "dd MMMM yyyy",
     val weekStartDay: String = "MONDAY",
+    val attendanceReminderEnabled: Boolean = false,
+    val attendanceReminderHour: Int = 17,
+    val attendanceReminderMinute: Int = 0,
 )
 
 @Serializable

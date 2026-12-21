@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.mandor.app.core.util.MandorDateTime
+import com.mandor.app.core.util.PhoneNumberFormatter
 import com.mandor.app.data.local.entity.EmployeeEntity
 import com.mandor.app.data.preferences.UserPreferencesRepository
 import com.mandor.app.data.repository.CombinedReportSummary
@@ -27,6 +28,8 @@ import java.time.LocalDate
 data class ShareDialogState(
     val shareType: ReportShareType = ReportShareType.TOTAL_COST_SUMMARY,
     val selectedWorkerId: String? = null,
+    val targetWorkerPhone: String? = null,
+    val targetWhatsAppNumber: String? = null,
     val previewText: String = "",
 )
 
@@ -118,6 +121,8 @@ class ReportsViewModel(
             ShareDialogState(
                 shareType = type,
                 selectedWorkerId = targetWorker?.employeeId,
+                targetWorkerPhone = targetWorker?.employeePhone,
+                targetWhatsAppNumber = PhoneNumberFormatter.toWhatsAppNumber(targetWorker?.employeePhone),
                 previewText = ReportTextFormatter.formatReport(
                     type = type,
                     summary = summary,

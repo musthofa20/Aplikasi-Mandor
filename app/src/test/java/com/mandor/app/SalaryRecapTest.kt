@@ -2,9 +2,13 @@ package com.mandor.app
 
 import com.mandor.app.data.local.dao.AttendanceDao
 import com.mandor.app.data.local.dao.AttendanceStatusCount
+import com.mandor.app.data.local.dao.FuelTransactionDao
+import com.mandor.app.data.local.dao.FuelTransactionWithEmployeeRow
+import com.mandor.app.data.local.dao.WorkerFuelRecapRow
 import com.mandor.app.data.local.dao.WorkerSalaryRecapRow
 import com.mandor.app.data.local.entity.AttendanceEntity
 import com.mandor.app.data.local.entity.EmployeeEntity
+import com.mandor.app.data.local.entity.FuelTransactionEntity
 import com.mandor.app.data.repository.SalaryRecapRepository
 import com.mandor.app.domain.model.AttendanceStatus
 import com.mandor.app.domain.model.DateRange
@@ -81,11 +85,18 @@ class SalaryRecapTest {
                 employees = listOf(budi, ani),
                 attendances = budiAttendances + aniAttendances,
             ),
+            fuelTransactionDao = FakeRecapFuelDao(
+                rows = listOf(
+                    WorkerFuelRecapRow(budi.id, budi.employeeCode, budi.name, true, 2, 50_000L),
+                ),
+            ),
         )
 
         val allSummary = repo.observeRecap("2026-12-01", "2026-12-17", employeeId = null).first()
         assertEquals(14, allSummary.totalPaidDays)
         assertEquals(1_515_000L, allSummary.totalSalaryAllWorkers)
+        assertEquals(50_000L, allSummary.totalFuelAllWorkers)
+        assertEquals(1_565_000L, allSummary.totalCostAllWorkers)
 
         val budiOnly = repo.observeRecap("2026-12-01", "2026-12-17", employeeId = budi.id).first()
         assertEquals(1, budiOnly.rows.size)
@@ -95,6 +106,8 @@ class SalaryRecapTest {
         assertEquals(1, budiRow.holidayDays)
         assertEquals(1, budiRow.absentDays)
         assertEquals(1_425_000L, budiRow.totalSalary)
+        assertEquals(50_000L, budiRow.totalFuel)
+        assertEquals(1_475_000L, budiRow.totalCost)
     }
 
     private fun attendance(
@@ -165,5 +178,28 @@ class SalaryRecapTest {
             list.filter { it.employeeId == employeeId && it.attendanceDate in startDate..endDate }
                 .sortedBy { it.attendanceDate }
         }
+    }
+
+    private class FakeRecapFuelDao(
+        private val rows: List<WorkerFuelRecapRow>,
+    ) : FuelTransactionDao {
+        override fun observeByDate(date: String): Flow<List<FuelTransactionEntity>> = MutableStateFlow(emptyList())
+        override fun observeTotalAmountForDate(date: String): Flow<Long> = MutableStateFlow(0L)
+        override suspend fun getById(id: String): FuelTransactionEntity? = null
+        override fun observeTransactionsInRange(
+            startDate: String,
+            endDate: String,
+            employeeId: String?,
+        ): Flow<List<FuelTransactionWithEmployeeRow>> = MutableStateFlow(emptyList())
+        override fun observeFuelRecapByRange(
+            startDate: String,
+            endDate: String,
+            employeeId: String?,
+        ): Flow<List<WorkerFuelRecapRow>> = MutableStateFlow(
+            rows.filter { employeeId == null || it.employeeId == employeeId },
+        )
+        override suspend fun insert(transaction: FuelTransactionEntity) {}
+        override suspend fun update(transaction: FuelTransactionEntity) {}
+        override suspend fun deleteById(id: String) {}
     }
 }

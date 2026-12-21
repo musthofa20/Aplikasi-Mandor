@@ -48,9 +48,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mandor.app.core.util.CurrencyFormatter
 import com.mandor.app.core.util.MandorDateTime
-import com.mandor.app.data.local.dao.WorkerSalaryRecapRow
+import com.mandor.app.data.local.dao.FuelTransactionWithEmployeeRow
 import com.mandor.app.data.local.entity.AttendanceEntity
 import com.mandor.app.data.local.entity.EmployeeEntity
+import com.mandor.app.data.repository.SalaryRecapWorkerRow
 import com.mandor.app.domain.model.DateRange
 import com.mandor.app.domain.model.RecapPeriodType
 
@@ -101,6 +102,8 @@ fun SalaryRecapScreen(
         Spacer(modifier = Modifier.height(10.dp))
         TotalSalaryCard(
             totalSalary = uiState.summary.totalSalaryAllWorkers,
+            totalFuel = uiState.summary.totalFuelAllWorkers,
+            totalCost = uiState.summary.totalCostAllWorkers,
             totalPaidDays = uiState.summary.totalPaidDays,
         )
 
@@ -111,7 +114,7 @@ fun SalaryRecapScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "Belum ada data absensi pada periode ini.",
+                    text = "Belum ada data absensi atau BBM pada periode ini.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -149,6 +152,7 @@ fun SalaryRecapScreen(
             worker = worker,
             dateRange = uiState.dateRange,
             attendances = uiState.detailAttendances,
+            fuelTransactions = uiState.detailFuelTransactions,
             onDismiss = viewModel::closeWorkerDetail,
         )
     }
@@ -260,6 +264,8 @@ private fun WorkerFilterDropdown(
 @Composable
 private fun TotalSalaryCard(
     totalSalary: Long,
+    totalFuel: Long,
+    totalCost: Long,
     totalPaidDays: Int,
 ) {
     Card(
@@ -268,31 +274,50 @@ private fun TotalSalaryCard(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
         ),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             Text(
-                text = "Total Gaji Periode Ini (Terpisah dari BBM)",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = CurrencyFormatter.formatRupiah(totalSalary),
-                style = MaterialTheme.typography.headlineSmall,
+                text = "Rekap Gaji & Tunjangan BBM",
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
-            Text(
-                text = "Total hari dibayar (HADIR): $totalPaidDays hari",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("Total Gaji ($totalPaidDays hari HADIR)", style = MaterialTheme.typography.bodyMedium)
+                Text(CurrencyFormatter.formatRupiah(totalSalary), fontWeight = FontWeight.SemiBold)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("Total BBM (terpisah)", style = MaterialTheme.typography.bodyMedium)
+                Text(CurrencyFormatter.formatRupiah(totalFuel), fontWeight = FontWeight.SemiBold)
+            }
+            HorizontalDivider()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("Total Biaya", fontWeight = FontWeight.Bold)
+                Text(
+                    text = CurrencyFormatter.formatRupiah(totalCost),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun WorkerRecapCard(
-    row: WorkerSalaryRecapRow,
+    row: SalaryRecapWorkerRow,
     onClick: () -> Unit,
 ) {
     Card(
@@ -322,7 +347,7 @@ private fun WorkerRecapCard(
                     )
                 }
                 Text(
-                    text = CurrencyFormatter.formatRupiah(row.totalSalary),
+                    text = CurrencyFormatter.formatRupiah(row.totalCost),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
@@ -333,8 +358,19 @@ private fun WorkerRecapCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("Gaji: ${CurrencyFormatter.formatRupiah(row.totalSalary)}", style = MaterialTheme.typography.bodySmall)
+                Text(
+                    text = "BBM (${row.fuelTransactionCount}x): ${CurrencyFormatter.formatRupiah(row.totalFuel)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+            }
             Text(
-                text = "Ketuk untuk rincian tanggal & nominal",
+                text = "Ketuk untuk rincian absensi, gaji & BBM",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.secondary,
             )
@@ -344,9 +380,10 @@ private fun WorkerRecapCard(
 
 @Composable
 private fun WorkerSalaryDetailDialog(
-    worker: WorkerSalaryRecapRow,
+    worker: SalaryRecapWorkerRow,
     dateRange: DateRange,
     attendances: List<AttendanceEntity>,
+    fuelTransactions: List<FuelTransactionWithEmployeeRow>,
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
@@ -363,21 +400,50 @@ private fun WorkerSalaryDetailDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 HorizontalDivider()
-                attendances.forEach { att ->
-                    val amount = if (att.status.isPaid) att.dailySalarySnapshot else 0L
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            text = "${att.attendanceDate} (${att.status.labelId})",
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Text(
-                            text = CurrencyFormatter.formatRupiah(amount),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
-                        )
+                Text("Rincian Absensi & Gaji", style = MaterialTheme.typography.labelLarge)
+                if (attendances.isEmpty()) {
+                    Text("Tidak ada catatan absensi", style = MaterialTheme.typography.bodySmall)
+                } else {
+                    attendances.forEach { att ->
+                        val amount = if (att.status.isPaid) att.dailySalarySnapshot else 0L
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = "${att.attendanceDate} (${att.status.labelId})",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            Text(
+                                text = CurrencyFormatter.formatRupiah(amount),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
+                    }
+                }
+                HorizontalDivider()
+                Text("Rincian Tunjangan BBM", style = MaterialTheme.typography.labelLarge)
+                if (fuelTransactions.isEmpty()) {
+                    Text("Tidak ada transaksi BBM", style = MaterialTheme.typography.bodySmall)
+                } else {
+                    fuelTransactions.forEach { fuel ->
+                        val desc = fuel.description?.let { " ($it)" }.orEmpty()
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = "${fuel.transactionDate}$desc",
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = CurrencyFormatter.formatRupiah(fuel.amount),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
                     }
                 }
                 HorizontalDivider()
@@ -385,14 +451,22 @@ private fun WorkerSalaryDetailDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(
-                        text = "Total (${worker.presentDays} hari HADIR)",
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = CurrencyFormatter.formatRupiah(worker.totalSalary),
-                        fontWeight = FontWeight.Bold,
-                    )
+                    Text("Total Gaji (${worker.presentDays} hari HADIR)")
+                    Text(CurrencyFormatter.formatRupiah(worker.totalSalary), fontWeight = FontWeight.SemiBold)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text("Total BBM (${worker.fuelTransactionCount}x)")
+                    Text(CurrencyFormatter.formatRupiah(worker.totalFuel), fontWeight = FontWeight.SemiBold)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text("Total Biaya", fontWeight = FontWeight.Bold)
+                    Text(CurrencyFormatter.formatRupiah(worker.totalCost), fontWeight = FontWeight.Bold)
                 }
             }
         },
